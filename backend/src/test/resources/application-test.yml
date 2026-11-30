@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:task_manager;MODE=MSSQLServer;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+app:
+  jwt:
+    secret-base64: VGhpcy1pcy1hLXRlc3Qtb25seS1zZWNyZXQtdGhhdC1pcy1hdC1sZWFzdC0zMi1ieXRlcyE=
+    issuer: task-manager-test
+    access-token-ttl: 15m
+    revocation-cleanup-initial-delay: PT1H
+    revocation-cleanup-interval: PT1H
