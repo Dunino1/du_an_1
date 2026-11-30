@@ -2,6 +2,7 @@ package com.example.taskmanager.controller;
 
 import com.example.taskmanager.entity.AppUser;
 import com.example.taskmanager.repository.AppUserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,10 +13,13 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -30,6 +34,9 @@ class TaskControllerTests {
 
     @Autowired
     private AppUserRepository appUserRepository;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
@@ -105,6 +112,57 @@ class TaskControllerTests {
         mockMvc.perform(get("/api/tasks").param("size", "101"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    @WithMockUser(username = "api@example.com")
+    void shouldHideAnotherUsersTaskFromReadUpdateAndDeleteEndpoints() throws Exception {
+        appUserRepository.save(
+            new AppUser("other@example.com", "not-a-real-password-hash", "Other User")
+        );
+
+        String createResponse = mockMvc.perform(post("/api/tasks")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "title": "Private task",
+                      "priority": "HIGH"
+                    }
+                    """))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        long taskId = objectMapper.readTree(createResponse).path("data").path("id").asLong();
+
+        mockMvc.perform(get("/api/tasks/{id}", taskId).with(user("other@example.com")))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.error.code").value("TASK_NOT_FOUND"));
+
+        mockMvc.perform(put("/api/tasks/{id}", taskId)
+                .with(user("other@example.com"))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "title": "Hijacked task",
+                      "status": "COMPLETED",
+                      "priority": "LOW"
+                    }
+                    """))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.error.code").value("TASK_NOT_FOUND"));
+
+        mockMvc.perform(delete("/api/tasks/{id}", taskId)
+                .with(user("other@example.com"))
+                .with(csrf()))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.error.code").value("TASK_NOT_FOUND"));
+
+        mockMvc.perform(get("/api/tasks/{id}", taskId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.title").value("Private task"));
     }
 
     @Test

@@ -3,6 +3,7 @@ import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthProvider } from '../auth/AuthProvider'
 import { SESSION_STORAGE_KEY } from '../services/api'
+import { ToastProvider } from '../notifications/ToastProvider'
 
 export function renderWithAuth(ui: ReactNode, initialEntry = '/tasks') {
   sessionStorage.setItem(
@@ -21,7 +22,9 @@ export function renderWithAuth(ui: ReactNode, initialEntry = '/tasks') {
 
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      <AuthProvider>{ui}</AuthProvider>
+      <AuthProvider>
+        <ToastProvider>{ui}</ToastProvider>
+      </AuthProvider>
     </MemoryRouter>,
   )
 }

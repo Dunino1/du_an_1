@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router-dom'
 import type { ApiEnvelope, Task } from '../types/api'
 import { renderWithAuth } from '../test/testUtils'
+import { TaskDetailPage } from './TaskDetailPage'
 import { TaskFormPage } from './TaskFormPage'
 
 const task: Task = {
@@ -52,6 +53,7 @@ describe('TaskFormPage', () => {
     await user.click(screen.getByRole('button', { name: 'Create task' }))
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('status')).toHaveTextContent('Task created successfully.')
     expect(fetchMock.mock.calls[0][0]).toBe('/api/tasks')
     expect(fetchMock.mock.calls[0][1]?.method).toBe('POST')
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
@@ -60,6 +62,29 @@ describe('TaskFormPage', () => {
       priority: 'HIGH',
       deadline: '2026-11-27T09:30',
     })
+  })
+
+  it('shows the created task after navigating to its detail page', async () => {
+    const user = userEvent.setup()
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(envelope({ ...task, id: 10 }), 201))
+      .mockResolvedValueOnce(jsonResponse(envelope({ ...task, id: 10 })))
+
+    renderWithAuth(
+      <Routes>
+        <Route path="/tasks/new" element={<TaskFormPage mode="create" />} />
+        <Route path="/tasks/:id" element={<TaskDetailPage />} />
+      </Routes>,
+      '/tasks/new',
+    )
+
+    await user.type(screen.getByRole('textbox', { name: /Title/ }), task.title)
+    await user.click(screen.getByRole('button', { name: 'Create task' }))
+
+    expect(await screen.findByRole('heading', { name: task.title })).toBeInTheDocument()
+    expect(screen.getByText('Description')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/tasks/10')
   })
 
   it('loads and updates an existing task including its status', async () => {

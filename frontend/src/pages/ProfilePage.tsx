@@ -1,10 +1,11 @@
 import { CalendarDays, Mail, ShieldCheck, UserRound } from 'lucide-react'
 import { AppLayout } from '../components/AppLayout'
 import { useAuth } from '../auth/useAuth'
+import { formatTaskDate } from '../utils/taskFormatters'
 
 export function ProfilePage() {
   const { session } = useAuth()
-  const expiresAt = session ? new Date(session.expiresAt) : null
+  const expiresAt = session ? formatTaskDate(session.expiresAt, true) : 'Not available'
 
   return (
     <AppLayout
@@ -46,7 +47,7 @@ export function ProfilePage() {
             <div>
               <p className="text-xs font-medium text-slate-400">Current session expires</p>
               <p className="mt-1 text-sm font-medium text-slate-800">
-                {expiresAt?.toLocaleString() ?? 'Not available'}
+                {expiresAt}
               </p>
             </div>
           </div>

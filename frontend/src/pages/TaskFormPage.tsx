@@ -3,6 +3,7 @@ import { ArrowLeft, LoaderCircle, Save } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../components/AppLayout'
 import { apiGet, apiPost, apiPut } from '../services/api'
+import { useToast } from '../notifications/useToast'
 import type { Task, TaskPriority, TaskStatus } from '../types/api'
 
 interface TaskFormValues {
@@ -35,6 +36,7 @@ export function TaskFormPage({ mode }: TaskFormPageProps) {
   const { id: routeId } = useParams()
   const taskId = parseTaskId(routeId)
   const navigate = useNavigate()
+  const { showToast } = useToast()
   const [form, setForm] = useState<TaskFormValues>(EMPTY_FORM)
   const [errorMessage, setErrorMessage] = useState('')
   const [hasLoadError, setHasLoadError] = useState(false)
@@ -83,6 +85,7 @@ export function TaskFormPage({ mode }: TaskFormPageProps) {
     try {
       if (mode === 'create') {
         const { data } = await apiPost<Task>('/api/tasks', content)
+        showToast('Task created successfully.')
         navigate(`/tasks/${data.id}`)
       } else {
         if (taskId === null) {
@@ -93,10 +96,13 @@ export function TaskFormPage({ mode }: TaskFormPageProps) {
           ...content,
           status: form.status,
         })
+        showToast('Task updated successfully.')
         navigate(`/tasks/${data.id}`)
       }
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Unable to save this task.')
+      const message = error instanceof Error ? error.message : 'Unable to save this task.'
+      setErrorMessage(message)
+      showToast(message, 'error')
     } finally {
       setIsSaving(false)
     }

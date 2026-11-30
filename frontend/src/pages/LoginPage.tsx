@@ -16,9 +16,14 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const locationState = location.state as LoginLocationState | null
+  const requestedPath = locationState?.from
   const redirectPath =
-    locationState?.from === '/profile' || locationState?.from === '/dashboard'
-      ? locationState.from
+    typeof requestedPath === 'string' &&
+    requestedPath.startsWith('/') &&
+    !requestedPath.startsWith('//') &&
+    requestedPath !== '/login' &&
+    requestedPath !== '/register'
+      ? requestedPath
       : '/dashboard'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

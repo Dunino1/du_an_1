@@ -11,11 +11,11 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { AppLayout } from '../components/AppLayout'
+import { TaskDeadline } from '../components/TaskDeadline'
 import { TaskPriorityBadge, TaskStatusBadge } from '../components/TaskBadges'
 import { Link } from 'react-router-dom'
 import { apiGet, ApiRequestError } from '../services/api'
 import type { Task, TaskStatistics } from '../types/api'
-import { formatTaskDate } from '../utils/taskFormatters'
 
 interface DashboardData {
   statistics: TaskStatistics
@@ -96,7 +96,9 @@ export function DashboardPage() {
         <div className="mb-4 flex items-end justify-between">
           <div>
             <h2 id="statistics-title" className="text-base font-semibold text-slate-900">Your progress</h2>
-            <p className="mt-1 text-sm text-slate-500">A snapshot of your task list.</p>
+            <p className="mt-1 text-sm text-slate-500">
+              Overdue overlaps with current status; completed tasks are never overdue.
+            </p>
           </div>
         </div>
         {errorMessage && (
@@ -141,8 +143,11 @@ export function DashboardPage() {
                   <Link to={`/tasks/${task.id}`} className="block truncate text-sm font-medium text-slate-800 hover:text-indigo-700">
                     {task.title}
                   </Link>
-                  <p className="mt-1 truncate text-xs text-slate-500">
-                    {task.description || 'No description'} <span className="px-1 text-slate-300">·</span> Due {formatTaskDate(task.deadline)}
+                  <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs leading-5 text-slate-500">
+                    {task.description || 'No description'}
+                  </p>
+                  <p className="mt-1 text-xs">
+                    <TaskDeadline deadline={task.deadline} status={task.status} />
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">

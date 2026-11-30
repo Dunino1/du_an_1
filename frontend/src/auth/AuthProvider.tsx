@@ -71,6 +71,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, clearSession)
   }, [clearSession])
 
+  useEffect(() => {
+    if (!session) return
+
+    const expiresAt = Date.parse(session.expiresAt)
+    const remaining = expiresAt - Date.now()
+    const timeout = window.setTimeout(clearSession, Number.isFinite(remaining) ? Math.max(remaining, 0) : 0)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && Date.now() >= expiresAt) {
+        clearSession()
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.clearTimeout(timeout)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [session, clearSession])
+
   const login = useCallback((response: AuthResponse) => {
     const nextSession: AuthSession = {
       accessToken: response.accessToken,

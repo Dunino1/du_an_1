@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, CalendarDays, Clock3, LoaderCircle, SquarePen } from 'lucide-react'
+import { ArrowLeft, Clock3, LoaderCircle, SquarePen } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AppLayout } from '../components/AppLayout'
 import { DeleteTaskButton } from '../components/DeleteTaskButton'
+import { TaskDeadline } from '../components/TaskDeadline'
 import { TaskPriorityBadge, TaskStatusBadge } from '../components/TaskBadges'
 import { apiGet, ApiRequestError } from '../services/api'
 import type { Task } from '../types/api'
@@ -67,9 +68,8 @@ export function TaskDetailPage() {
               <TaskPriorityBadge priority={task.priority} />
             </div>
             <h1 className="break-words text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{task.title}</h1>
-            <p className="mt-3 flex items-center gap-2 text-sm text-slate-500">
-              <CalendarDays size={16} />
-              {task.deadline ? `Due ${formatTaskDate(task.deadline, true)}` : 'No deadline set'}
+            <p className="mt-3 text-sm">
+              <TaskDeadline deadline={task.deadline} status={task.status} includeTime />
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <Link

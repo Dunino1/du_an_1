@@ -1,5 +1,6 @@
 import { LoaderCircle, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { useToast } from '../notifications/useToast'
 import { apiDelete } from '../services/api'
 
 interface DeleteTaskButtonProps {
@@ -9,6 +10,7 @@ interface DeleteTaskButtonProps {
 }
 
 export function DeleteTaskButton({ taskId, onDeleted, compact = false }: DeleteTaskButtonProps) {
+  const { showToast } = useToast()
   const [isConfirming, setIsConfirming] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -18,9 +20,12 @@ export function DeleteTaskButton({ taskId, onDeleted, compact = false }: DeleteT
     setIsDeleting(true)
     try {
       await apiDelete<null>(`/api/tasks/${taskId}`)
+      showToast('Task deleted successfully.')
       onDeleted()
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Unable to delete this task.')
+      const message = error instanceof Error ? error.message : 'Unable to delete this task.'
+      setErrorMessage(message)
+      showToast(message, 'error')
     } finally {
       setIsDeleting(false)
       setIsConfirming(false)

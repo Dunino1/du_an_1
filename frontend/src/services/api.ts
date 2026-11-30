@@ -49,6 +49,11 @@ export async function apiRequest<T>(
     )
   }
 
+  if (response.status === 401) {
+    sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  }
+
   const responseBody = await response.text()
   let envelope: ApiEnvelope<T>
   try {
@@ -62,10 +67,6 @@ export async function apiRequest<T>(
     )
   }
   if (!response.ok || !envelope.success) {
-    if (response.status === 401) {
-      sessionStorage.removeItem(SESSION_STORAGE_KEY)
-      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
-    }
     throw new ApiRequestError(
       envelope.error?.message ?? 'The request could not be completed.',
       response.status,

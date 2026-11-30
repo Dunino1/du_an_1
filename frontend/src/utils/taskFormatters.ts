@@ -6,7 +6,17 @@ export function formatTaskDate(value: string | null, includeTime = false): strin
   if (!value) return 'No deadline'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return 'Invalid date'
-  return date.toLocaleString('en-US', includeTime
-    ? { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }
-    : { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Intl.DateTimeFormat('vi-VN', includeTime
+    ? { dateStyle: 'medium', timeStyle: 'short' }
+    : { dateStyle: 'medium' }).format(date)
+}
+
+export function isTaskOverdue(
+  deadline: string | null,
+  status: 'TODO' | 'IN_PROGRESS' | 'COMPLETED',
+  now: Date = new Date(),
+): boolean {
+  if (!deadline || status === 'COMPLETED') return false
+  const deadlineTime = new Date(deadline).getTime()
+  return Number.isFinite(deadlineTime) && deadlineTime < now.getTime()
 }

@@ -61,7 +61,6 @@ describe('TasksPage', () => {
       'Bearer test-access-token',
     )
 
-    await user.type(screen.getByRole('searchbox', { name: 'Title' }), 'release')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'IN_PROGRESS')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Priority' }), 'HIGH')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'deadline')
@@ -69,7 +68,9 @@ describe('TasksPage', () => {
     await user.click(screen.getByRole('button', { name: 'Apply filters' }))
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
-    const filteredUrl = String(fetchMock.mock.calls[1][0])
+    await user.type(screen.getByRole('searchbox', { name: 'Title' }), 'release')
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+    const filteredUrl = String(fetchMock.mock.calls[2][0])
     expect(filteredUrl).toContain('keyword=release')
     expect(filteredUrl).toContain('status=IN_PROGRESS')
     expect(filteredUrl).toContain('priority=HIGH')
@@ -79,8 +80,21 @@ describe('TasksPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument()
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
-    expect(String(fetchMock.mock.calls[2][0])).toContain('page=1')
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
+    expect(String(fetchMock.mock.calls[3][0])).toContain('page=1')
+  })
+
+  it('searches after the user pauses typing', async () => {
+    const user = userEvent.setup()
+    renderWithAuth(<TasksPage />)
+    expect(await screen.findByText(task.title)).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await user.type(screen.getByRole('searchbox', { name: 'Title' }), 'java')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2), { timeout: 1500 })
+    expect(String(fetchMock.mock.calls[1][0])).toContain('keyword=java')
   })
 
   it('deletes only after explicit confirmation and reloads the list', async () => {
@@ -100,5 +114,6 @@ describe('TasksPage', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
     expect(fetchMock.mock.calls[1][1]?.method).toBe('DELETE')
     await waitFor(() => expect(screen.queryByText(task.title)).not.toBeInTheDocument())
+    expect(screen.getByRole('status')).toHaveTextContent('Task deleted successfully.')
   })
 })

@@ -11,10 +11,10 @@ import {
 import { Link } from 'react-router-dom'
 import { AppLayout } from '../components/AppLayout'
 import { DeleteTaskButton } from '../components/DeleteTaskButton'
+import { TaskDeadline } from '../components/TaskDeadline'
 import { TaskPriorityBadge, TaskStatusBadge } from '../components/TaskBadges'
 import { apiGet, ApiRequestError } from '../services/api'
 import type { PageMetadata, Task } from '../types/api'
-import { formatTaskDate } from '../utils/taskFormatters'
 
 interface TaskFilters {
   keyword: string
@@ -47,6 +47,20 @@ export function TasksPage() {
   const [errorMessage, setErrorMessage] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [reloadVersion, setReloadVersion] = useState(0)
+
+  useEffect(() => {
+    const keyword = draftFilters.keyword.trim()
+    if (keyword === filters.keyword) return
+
+    const timeout = window.setTimeout(() => {
+      setErrorMessage('')
+      setIsLoading(true)
+      setPage(0)
+      setFilters((current) => ({ ...current, keyword }))
+    }, 300)
+
+    return () => window.clearTimeout(timeout)
+  }, [draftFilters.keyword, filters.keyword])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -127,7 +141,7 @@ export function TasksPage() {
     >
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">All tasks</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">My tasks</h1>
           <p className="mt-1 text-sm text-slate-500">
             {pageData ? `${totalCount} ${totalCount === 1 ? 'task' : 'tasks'} in your workspace` : 'Your personal task list'}
           </p>
@@ -150,19 +164,22 @@ export function TasksPage() {
           Search and filters
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-          <label className="sm:col-span-2 xl:col-span-2">
-            <span className="mb-1.5 block text-xs font-medium text-slate-500">Title</span>
-            <span className="relative block">
-              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                value={draftFilters.keyword}
-                onChange={(event) => updateDraft('keyword', event.target.value)}
-                placeholder="Search your tasks"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
-              />
-            </span>
-          </label>
+          <div className="sm:col-span-2 xl:col-span-2">
+            <label>
+              <span className="mb-1.5 block text-xs font-medium text-slate-500">Title</span>
+              <span className="relative block">
+                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={draftFilters.keyword}
+                  onChange={(event) => updateDraft('keyword', event.target.value)}
+                  placeholder="Search your tasks"
+                  className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm text-slate-800 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
+                />
+              </span>
+            </label>
+            <span className="mt-1 block text-xs text-slate-400">Search runs automatically after you stop typing.</span>
+          </div>
           <label>
             <span className="mb-1.5 block text-xs font-medium text-slate-500">Status</span>
             <select
@@ -267,9 +284,10 @@ export function TasksPage() {
                   <Link to={`/tasks/${task.id}`} className="block truncate text-sm font-semibold text-slate-800 hover:text-indigo-700">
                     {task.title}
                   </Link>
-                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">
-                    {task.description || 'No description'} <span className="px-1 text-slate-300">·</span> Due {formatTaskDate(task.deadline)}
+                  <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs leading-5 text-slate-500">
+                    {task.description || 'No description'}
                   </p>
+                  <p className="mt-1 text-xs"><TaskDeadline deadline={task.deadline} status={task.status} /></p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <TaskStatusBadge status={task.status} />
                     <TaskPriorityBadge priority={task.priority} />
